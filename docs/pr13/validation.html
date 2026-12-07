@@ -1,0 +1,174 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head><base href="http://localhost:8000/">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Добавление экспоната — Музейный каталог</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/static/homepage/css/style.css">
+</head>
+<body>
+    <nav class="nav">
+    <a class="nav-link" href="/">Главная</a>
+    <a class="nav-link" href="/exhibits/">Экспонаты</a>
+    <a class="nav-link" href="/exhibits/search/">Поиск</a>
+    <a class="nav-link" href="/exhibits/statistics/">Статистика</a>
+    <a class="nav-link" href="/authors/">Авторы</a>
+    <a class="nav-link" href="/collections/">Коллекции</a>
+</nav>
+
+    <main class="container mt-3">
+        
+
+        
+<h1>Добавление экспоната</h1>
+
+<form method="post" novalidate>
+    <input type="hidden" name="csrfmiddlewaretoken" value="2HkuJSQ4OMEGJfcxcN8fy2hNeUwOOb96zwAfqaPa1o9O630CdIZB87WAeS2STPYa">
+
+    
+
+    <div class="mb-3">
+    <label for="id_name" class="form-label">
+        Название
+            <span class="text-danger">*</span>
+        
+    </label>
+    <input type="text" name="name" maxlength="200" class="form-control" required aria-invalid="true" aria-describedby="id_name_error" id="id_name">
+    
+    
+        <div class="invalid-feedback d-block">Введите название экспоната.</div>
+    
+</div>
+
+
+    <div class="row">
+        <div class="col-md-4">
+            <div class="mb-3">
+    <label for="id_author" class="form-label">
+        Автор
+            <span class="text-danger">*</span>
+        
+    </label>
+    <select name="author" class="form-select" aria-invalid="true" aria-describedby="id_author_error" id="id_author">
+  <option value="1">Василий Перов</option>
+
+  <option value="2">Карл Брюллов</option>
+
+  <option value="3">Александр Иванов</option>
+
+  <option value="4">Иван Шишкин</option>
+
+  <option value="5">Василий Пупкин</option>
+
+</select>
+    
+    
+        <div class="invalid-feedback d-block">Выберите автора из списка.</div>
+    
+</div>
+
+        </div>
+        <div class="col-md-4">
+            <div class="mb-3">
+    <label for="id_collection" class="form-label">
+        Коллекция
+            <span class="text-danger">*</span>
+        
+    </label>
+    <select name="collection" class="form-select" aria-invalid="true" aria-describedby="id_collection_error" id="id_collection">
+  <option value="1">Портреты</option>
+
+  <option value="2">Историческая живопись</option>
+
+  <option value="3">Русская живопись XIX века</option>
+
+</select>
+    
+    
+        <div class="invalid-feedback d-block">Выберите коллекцию из списка.</div>
+    
+</div>
+
+        </div>
+        <div class="col-md-4">
+            <div class="mb-3">
+    <label for="id_condition" class="form-label">
+        Состояние
+            <span class="text-danger">*</span>
+        
+    </label>
+    <select name="condition" class="form-select" aria-invalid="true" aria-describedby="id_condition_error" id="id_condition">
+  <option value="1">Отличное</option>
+
+  <option value="2">Хорошее</option>
+
+  <option value="3">Удовлетворительное</option>
+
+  <option value="4">Плохое</option>
+
+</select>
+    
+    
+        <div class="invalid-feedback d-block">Выберите состояние из списка.</div>
+    
+</div>
+
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="mb-3">
+    <label for="id_year" class="form-label">
+        Год создания
+            <span class="text-danger">*</span>
+        
+    </label>
+    <input type="number" name="year" value="2999" min="0" max="2026" class="form-control" required aria-invalid="true" aria-describedby="id_year_error" id="id_year">
+    
+    
+        <div class="invalid-feedback d-block">Год не может быть больше 2026.</div>
+    
+</div>
+
+        </div>
+        <div class="col-md-6">
+            <div class="mb-3">
+    <label for="id_price" class="form-label">
+        Стоимость, руб.
+            <span class="text-danger">*</span>
+        
+    </label>
+    <input type="number" name="price" value="-1" min="0" max="9999999999.99" step="0.01" class="form-control" required aria-invalid="true" aria-describedby="id_price_error" id="id_price">
+    
+    
+        <div class="invalid-feedback d-block">Стоимость не может быть отрицательной.</div>
+    
+</div>
+
+        </div>
+    </div>
+
+    <div class="form-check mb-3">
+        <input type="checkbox" name="is_available" class="form-check-input" id="id_is_available">
+        <label for="id_is_available"
+               class="form-check-label">
+            Доступен для выставки
+        </label>
+        
+    </div>
+
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    
+        <a href="/exhibits/"
+           class="btn btn-outline-secondary">Отмена</a>
+    
+</form>
+
+    </main>
+
+    <script src="/static/homepage/js/main.js"></script>
+</body>
+</html>

@@ -1,12 +1,26 @@
 from django.urls import path
+
 from . import views
 
 app_name = "exhibits"
 
 urlpatterns = [
-    path("", views.exhibits, name="list"),
-    path("<int:exhibit_id>/", views.exhibit_detail, name="detail"),
-    path("<int:exhibit_id>/edit/", views.exhibit_edit, name="edit"),
-    path("search/", views.exhibit_search, name="search"),          # Новый маршрут
-    path("statistics/", views.exhibits_statistics, name="statistics"), # Новый маршрут
+    path("", views.ExhibitListView.as_view(), name="list"),
+    path("create/", views.ExhibitCreateView.as_view(), name="create"),
+    path("search/", views.ExhibitSearchView.as_view(), name="search"),
+    path(
+        "statistics/",
+        views.ExhibitStatisticsView.as_view(),
+        name="statistics",
+    ),
+    path(
+        "<int:exhibit_id>/",
+        views.ExhibitDetailView.as_view(),
+        name="detail",
+    ),
+    path(
+        "<int:exhibit_id>/edit/",
+        views.ExhibitUpdateView.as_view(),
+        name="edit",
+    ),
 ]

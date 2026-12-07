@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>{{ title }}</h1>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+            {% for error in form.non_field_errors %}
+                <p class="mb-0">{{ error }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% include "includes/form_field.html" with field=form.name %}
+
+    <div class="row">
+        <div class="col-md-4">
+            {% include "includes/form_field.html" with field=form.author %}
+        </div>
+        <div class="col-md-4">
+            {% include "includes/form_field.html" with field=form.collection %}
+        </div>
+        <div class="col-md-4">
+            {% include "includes/form_field.html" with field=form.condition %}
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            {% include "includes/form_field.html" with field=form.year %}
+        </div>
+        <div class="col-md-6">
+            {% include "includes/form_field.html" with field=form.price %}
+        </div>
+    </div>
+
+    <div class="form-check mb-3">
+        {{ form.is_available }}
+        <label for="{{ form.is_available.id_for_label }}"
+               class="form-check-label">
+            {{ form.is_available.label }}
+        </label>
+        {% for error in form.is_available.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+        {% endfor %}
+    </div>
+
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    {% if exhibit %}
+        <a href="{% url 'exhibits:detail' exhibit.id %}"
+           class="btn btn-outline-secondary">Отмена</a>
+    {% else %}
+        <a href="{% url 'exhibits:list' %}"
+           class="btn btn-outline-secondary">Отмена</a>
+    {% endif %}
+</form>
+{% endblock %}

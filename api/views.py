@@ -78,7 +78,6 @@ class ExhibitViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['get'])
     def statistics(self, request):
-        """Статистика по коллекциям и состояниям."""
         by_collection = (
             Collection.objects
             .annotate(exhibits_count=Count('exhibits'), total_price=Sum('exhibits__price'))

@@ -1,14 +1,114 @@
 {% extends "base.html" %}
 
-{% block title %}Экспонаты — Музейный каталог{% endblock %}
-
 {% block content %}
-<h1>Экспонаты</h1>
-<p>Всего экспонатов: {{ exhibits|length }}</p>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <h1>{{ title }}</h1>
+    <a href="{% url 'exhibits:create' %}" class="btn btn-success">
+        Добавить экспонат
+    </a>
+</div>
+
+<p>Найдено экспонатов: {{ total_exhibits }}</p>
+
+{% if filter_error %}
+    <div class="alert alert-danger">{{ filter_error }}</div>
+{% endif %}
+
+<form method="get" class="row g-2 align-items-end mb-4">
+    <div class="col-md-4">
+        <label for="q" class="form-label">Поиск</label>
+        <input type="text" id="q" name="q" class="form-control"
+               value="{{ q }}" placeholder="Название, автор, коллекция">
+    </div>
+
+    <div class="col-md-2">
+        <label for="author" class="form-label">Автор</label>
+        <select id="author" name="author" class="form-select">
+            <option value="">Все авторы</option>
+            {% for author in authors %}
+                <option value="{{ author.id }}"
+                    {% if selected_author == author.id|stringformat:"s" %}selected{% endif %}>
+                    {{ author.get_full_name }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <label for="collection" class="form-label">Коллекция</label>
+        <select id="collection" name="collection" class="form-select">
+            <option value="">Все коллекции</option>
+            {% for collection in collections %}
+                <option value="{{ collection.id }}"
+                    {% if selected_collection == collection.id|stringformat:"s" %}selected{% endif %}>
+                    {{ collection.name }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <label for="condition" class="form-label">Состояние</label>
+        <select id="condition" name="condition" class="form-select">
+            <option value="">Все состояния</option>
+            {% for condition in conditions %}
+                <option value="{{ condition.id }}"
+                    {% if selected_condition == condition.id|stringformat:"s" %}selected{% endif %}>
+                    {{ condition.label }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-md-1">
+        <label for="available" class="form-label">Доступность</label>
+        <select id="available" name="available" class="form-select">
+            <option value="">Все</option>
+            <option value="yes"
+                {% if selected_available == "yes" %}selected{% endif %}>
+                Да
+            </option>
+            <option value="no"
+                {% if selected_available == "no" %}selected{% endif %}>
+                Нет
+            </option>
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <label for="sort" class="form-label">Сортировка</label>
+        <select id="sort" name="sort" class="form-select">
+            <option value="name"
+                {% if sort == "name" %}selected{% endif %}>
+                По названию
+            </option>
+            <option value="year"
+                {% if sort == "year" %}selected{% endif %}>
+                Сначала новые
+            </option>
+            <option value="price"
+                {% if sort == "price" %}selected{% endif %}>
+                По стоимости (убывание)
+            </option>
+            <option value="price_asc"
+                {% if sort == "price_asc" %}selected{% endif %}>
+                По стоимости (возрастание)
+            </option>
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <button type="submit" class="btn btn-primary">Применить</button>
+        <a href="{% url 'exhibits:list' %}"
+           class="btn btn-outline-secondary">Сброс</a>
+    </div>
+</form>
 
 {% for exhibit in exhibits %}
     {% include "exhibits/includes/exhibit_card.html" %}
 {% empty %}
     <p>Экспонаты не найдены.</p>
 {% endfor %}
+
+{% include "includes/pagination.html" %}
 {% endblock %}

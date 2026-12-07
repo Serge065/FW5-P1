@@ -1,14 +1,33 @@
 {% extends "base.html" %}
 
-{% block title %}Коллекции — Музейный каталог{% endblock %}
-
 {% block content %}
-<h1>Коллекции</h1>
-<p>Всего коллекций: {{ collections|length }}</p>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <h1>{{ title }}</h1>
+    <a href="{% url 'collections:create' %}" class="btn btn-success">
+        Добавить коллекцию
+    </a>
+</div>
+
+<p>Найдено коллекций: {{ total_collections }}</p>
+
+<form method="get" class="row g-2 align-items-end mb-4">
+    <div class="col-md-6">
+        <label for="q" class="form-label">Поиск по названию или описанию</label>
+        <input type="text" id="q" name="q" class="form-control"
+               value="{{ q }}" placeholder="Например, живопись">
+    </div>
+    <div class="col-md-6">
+        <button type="submit" class="btn btn-primary">Найти</button>
+        <a href="{% url 'collections:list' %}"
+           class="btn btn-outline-secondary">Сброс</a>
+    </div>
+</form>
 
 {% for collection in collections %}
     {% include "collections/includes/collection_card.html" %}
 {% empty %}
     <p>Коллекции не найдены.</p>
 {% endfor %}
+
+{% include "includes/pagination.html" %}
 {% endblock %}

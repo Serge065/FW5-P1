@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>{{ title }}</h1>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+            {% for error in form.non_field_errors %}
+                <p class="mb-0">{{ error }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% include "includes/form_field.html" with field=form.name %}
+    {% include "includes/form_field.html" with field=form.description %}
+
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    {% if collection %}
+        <a href="{% url 'collections:detail' collection.id %}"
+           class="btn btn-outline-secondary">Отмена</a>
+    {% else %}
+        <a href="{% url 'collections:list' %}"
+           class="btn btn-outline-secondary">Отмена</a>
+    {% endif %}
+</form>
+{% endblock %}

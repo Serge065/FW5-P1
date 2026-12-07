@@ -1,9 +1,7 @@
 {% extends "base.html" %}
 
-{% block title %}Поиск экспонатов — Музейный каталог{% endblock %}
-
 {% block content %}
-<h1>Поиск экспонатов</h1>
+<h1>{{ title }}</h1>
 
 <form method="get" class="mb-4">
     <div class="input-group">
@@ -14,6 +12,7 @@
 
 {% if query %}
     <h2>Результаты поиска по запросу: "{{ query }}"</h2>
+    <p>Найдено экспонатов: {{ total_exhibits }}</p>
     {% if exhibits %}
         <div class="list-group">
             {% for ex in exhibits %}
@@ -22,6 +21,7 @@
                 </a>
             {% endfor %}
         </div>
+        {% include "includes/pagination.html" %}
     {% else %}
         <p>Ничего не найдено.</p>
     {% endif %}
