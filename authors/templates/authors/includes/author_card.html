@@ -5,5 +5,8 @@
                 {{ author.get_full_name|default:"Без имени" }}
             </a>
         </h2>
+        <a href="{% url 'authors:edit' author.id %}" class="btn btn-outline-warning btn-sm">
+            Редактировать
+        </a>
     </div>
 </article>

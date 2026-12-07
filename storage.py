@@ -1,4 +1,5 @@
 from typing import Dict
+from decimal import Decimal
 from db import execute
 from models.authors import Author
 from models.collections import Collection
@@ -27,6 +28,12 @@ def insert_author(a: Author) -> int:
     )
     return row["id"]
 
+def update_author(author_id: int, name: str, lastname: str) -> None:
+    execute(
+        "UPDATE authors SET name = %s, lastname = %s WHERE id = %s",
+        (name, lastname, author_id),
+    )
+
 def load_collections() -> Dict[int, Collection]:
     rows = execute(
         "SELECT id, name, description FROM collections ORDER BY id",
@@ -41,6 +48,20 @@ def insert_collection(c: Collection) -> int:
         fetch="one",
     )
     return row["id"]
+
+def update_collection(collection_id: int, name: str, description: str) -> None:
+    execute(
+        "UPDATE collections SET name = %s, description = %s WHERE id = %s",
+        (name, description, collection_id),
+    )
+
+def collection_name_exists(name: str, exclude_id: int | None = None) -> bool:
+    sql = "SELECT 1 FROM collections WHERE lower(name) = lower(%s)"
+    params = [name]
+    if exclude_id is not None:
+        sql += " AND id <> %s"
+        params.append(exclude_id)
+    return execute(sql, tuple(params), fetch="one") is not None
 
 def load_conditions() -> Dict[int, Condition]:
     rows = execute("""
@@ -86,3 +107,37 @@ def insert_exhibit(ex: Exhibit) -> int:
         fetch="one",
     )
     return row["id"]
+
+
+def update_exhibit(
+    exhibit_id: int,
+    name: str,
+    author_id: int,
+    collection_id: int,
+    condition_id: int,
+    year: int,
+    price: float | Decimal,
+    is_available: bool,
+) -> None:
+    execute("""
+        UPDATE exhibits
+        SET name = %s,
+            author_id = %s,
+            collection_id = %s,
+            condition_id = %s,
+            year = %s,
+            price = %s,
+            is_available = %s
+        WHERE id = %s
+        """,
+        (
+            name,
+            author_id,
+            collection_id,
+            condition_id,
+            year,
+            price,
+            is_available,
+            exhibit_id,
+        ),
+    )

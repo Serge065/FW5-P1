@@ -1,4 +1,5 @@
 import os, psycopg, pytest
+from pathlib import Path
 from psycopg.rows import dict_row
 
 os.environ.setdefault("POSTGRES_TEST_DB", "museum_test_db")
@@ -9,6 +10,7 @@ HOST = os.getenv("POSTGRES_HOST", "localhost")
 PORT = int(os.getenv("POSTGRES_PORT", 6543))
 USER = os.getenv("POSTGRES_USER", "museum")
 PASSWORD = os.getenv("POSTGRES_PASSWORD", "123456789")
+SCHEMA_PATH = Path(__file__).resolve().parent.parent / "sql" / "schema.sql"
 
 @pytest.fixture(scope="session", autouse=True)
 def setup_test_db():
@@ -21,7 +23,7 @@ def setup_test_db():
     test_dsn = f"host={HOST} port={PORT} user={USER} password={PASSWORD} dbname={TEST_DB}"
     with psycopg.connect(test_dsn) as conn:
         with conn.cursor() as cur:
-            with open("schema.sql", encoding="utf-8") as f:
+            with open(SCHEMA_PATH, encoding="utf-8") as f:
                 cur.execute(f.read())
         conn.commit()
 

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}
+{% if author %}Редактирование: {{ author.get_full_name }} — Музейный каталог
+{% else %}Автор не найден — Музейный каталог{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if author %}
+<h1>Редактирование автора</h1>
+<p class="text-muted">ID: {{ author.id }}</p>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+
+    <div class="mb-3">
+        <label for="name" class="form-label">Имя</label>
+        <input type="text" id="name" name="name" maxlength="100" required
+               class="form-control{% if errors.name %} is-invalid{% endif %}"
+               value="{{ form.name }}">
+        {% if errors.name %}
+            <div class="invalid-feedback">{{ errors.name }}</div>
+        {% endif %}
+    </div>
+
+    <div class="mb-3">
+        <label for="lastname" class="form-label">Фамилия</label>
+        <input type="text" id="lastname" name="lastname" maxlength="100" required
+               class="form-control{% if errors.lastname %} is-invalid{% endif %}"
+               value="{{ form.lastname }}">
+        {% if errors.lastname %}
+            <div class="invalid-feedback">{{ errors.lastname }}</div>
+        {% endif %}
+    </div>
+
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    <a href="{% url 'authors:detail' author.id %}"
+       class="btn btn-outline-secondary">Отмена</a>
+</form>
+{% else %}
+<h1 class="text-danger">Автор не найден</h1>
+<p>Автор с указанным идентификатором отсутствует.</p>
+<a href="{% url 'authors:list' %}" class="btn btn-outline-secondary mt-3">
+    ← к списку авторов
+</a>
+{% endif %}
+{% endblock %}

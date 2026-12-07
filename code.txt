@@ -282,6 +282,10 @@ python-dotenv>=1.0
 pytest>=8.0
 flake8>=7.0
 Django==5.2.*
+djangorestframework>=3.15
+drf-spectacular>=0.27
+django-filter>=24.0
+
 
 ./\storage.py
 
@@ -395,6 +399,234 @@ def input_str(prompt: str):
     return input(prompt).strip()
 
 
+./\api\admin.py
+
+from django.contrib import admin
+
+# Регистрация моделей уже выполнена в других приложениях.
+
+./\api\apps.py
+
+from django.apps import AppConfig
+
+
+class ApiConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'api'
+    verbose_name = 'REST API'
+
+./\api\models.py
+
+from django.db import models
+
+# Create your models here.
+
+
+./\api\serializers.py
+
+from rest_framework import serializers
+from authors.models import Author
+from colections.models import Collection
+from exhibits.models import Exhibit, Condition
+
+
+class AuthorSerializer(serializers.ModelSerializer):
+    full_name = serializers.SerializerMethodField()
+    exhibits_count = serializers.IntegerField(source='exhibits.count', read_only=True)
+
+    class Meta:
+        model = Author
+        fields = ('id', 'name', 'lastname', 'full_name', 'exhibits_count')
+
+    def get_full_name(self, obj):
+        return obj.get_full_name()
+
+    def validate_name(self, value):
+        if not value.strip():
+            raise serializers.ValidationError("Имя не может быть пустым.")
+        return value.strip()
+
+
+class CollectionSerializer(serializers.ModelSerializer):
+    exhibits_count = serializers.IntegerField(source='exhibits.count', read_only=True)
+
+    class Meta:
+        model = Collection
+        fields = ('id', 'name', 'description', 'exhibits_count')
+
+    def validate_name(self, value):
+        if Collection.objects.filter(name__iexact=value).exclude(
+            pk=self.instance.pk if self.instance else None
+        ).exists():
+            raise serializers.ValidationError("Коллекция с таким названием уже существует.")
+        return value
+
+
+class ConditionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Condition
+        fields = ('id', 'code', 'label', 'needs_restoration', 'needs_check')
+
+
+class ExhibitSerializer(serializers.ModelSerializer):
+    author_detail = AuthorSerializer(source='author', read_only=True)
+    collection_detail = CollectionSerializer(source='collection', read_only=True)
+    condition_detail = ConditionSerializer(source='condition', read_only=True)
+    status = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Exhibit
+        fields = (
+            'id', 'name', 'author', 'author_detail',
+            'collection', 'collection_detail',
+            'condition', 'condition_detail',
+            'year', 'price', 'is_available', 'status',
+        )
+
+    def get_status(self, obj):
+        return obj.get_status()
+
+    def validate_year(self, value):
+        from datetime import datetime
+        if value < 0 or value > datetime.now().year:
+            raise serializers.ValidationError("Год создания должен быть в диапазоне 0..текущий год.")
+        return value
+
+    def validate_price(self, value):
+        if value < 0:
+            raise serializers.ValidationError("Стоимость не может быть отрицательной.")
+        return value
+
+./\api\tests.py
+
+from django.test import TestCase
+
+# Create your tests here.
+
+
+./\api\urls.py
+
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
+from rest_framework.authtoken.views import obtain_auth_token
+
+from .views import (
+    AuthorViewSet, CollectionViewSet,
+    ConditionViewSet, ExhibitViewSet,
+)
+
+router = DefaultRouter()
+router.register(r'authors', AuthorViewSet, basename='author')
+router.register(r'collections', CollectionViewSet, basename='collection')
+router.register(r'conditions', ConditionViewSet, basename='condition')
+router.register(r'exhibits', ExhibitViewSet, basename='exhibit')
+
+urlpatterns = [
+    path('', include(router.urls)),
+    path('api-auth/', include('rest_framework.urls')),
+    path('token/', obtain_auth_token, name='api_token_auth'),
+]
+
+./\api\views.py
+
+from rest_framework import viewsets, filters, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from django.db.models import Count, Sum
+
+from authors.models import Author
+from colections.models import Collection
+from exhibits.models import Exhibit, Condition
+from .serializers import (
+    AuthorSerializer, CollectionSerializer,
+    ConditionSerializer, ExhibitSerializer,
+)
+
+
+class AuthorViewSet(viewsets.ModelViewSet):
+    queryset = Author.objects.all()
+    serializer_class = AuthorSerializer
+    permission_classes = [IsAuthenticatedOrReadOnly]
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ['name', 'lastname']
+    ordering_fields = ['lastname', 'name']
+    ordering = ['lastname', 'name']
+
+    @action(detail=True, methods=['get'])
+    def exhibits(self, request, pk=None):
+        author = self.get_object()
+        serializer = ExhibitSerializer(author.exhibits.all(), many=True)
+        return Response(serializer.data)
+
+
+class CollectionViewSet(viewsets.ModelViewSet):
+    queryset = Collection.objects.all()
+    serializer_class = CollectionSerializer
+    permission_classes = [IsAuthenticatedOrReadOnly]
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ['name']
+    ordering_fields = ['name']
+    ordering = ['name']
+
+    @action(detail=True, methods=['get'])
+    def exhibits(self, request, pk=None):
+        collection = self.get_object()
+        serializer = ExhibitSerializer(collection.exhibits.all(), many=True)
+        return Response(serializer.data)
+
+
+class ConditionViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = Condition.objects.all()
+    serializer_class = ConditionSerializer
+    permission_classes = [IsAuthenticatedOrReadOnly]
+
+class ExhibitViewSet(viewsets.ModelViewSet):
+    queryset = Exhibit.objects.select_related('author', 'collection', 'condition')
+    serializer_class = ExhibitSerializer
+    permission_classes = [IsAuthenticatedOrReadOnly]
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ['name', 'author__name', 'author__lastname', 'collection__name']
+    ordering_fields = ['year', 'price', 'name']
+    ordering = ['-year', 'name']
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        author_id = self.request.query_params.get('author')
+        collection_id = self.request.query_params.get('collection')
+        condition_id = self.request.query_params.get('condition')
+        available = self.request.query_params.get('is_available')
+
+        if author_id:
+            qs = qs.filter(author_id=author_id)
+        if collection_id:
+            qs = qs.filter(collection_id=collection_id)
+        if condition_id:
+            qs = qs.filter(condition_id=condition_id)
+        if available is not None:
+            qs = qs.filter(is_available=available.lower() == 'true')
+        return qs
+
+    @action(detail=False, methods=['get'])
+    def statistics(self, request):
+        """Статистика по коллекциям и состояниям."""
+        by_collection = (
+            Collection.objects
+            .annotate(exhibits_count=Count('exhibits'), total_price=Sum('exhibits__price'))
+            .values('id', 'name', 'exhibits_count', 'total_price')
+        )
+        by_condition = (
+            Condition.objects
+            .annotate(exhibits_count=Count('exhibits'))
+            .values('id', 'label', 'exhibits_count')
+        )
+        return Response({
+            'total_exhibits': Exhibit.objects.count(),
+            'total_price': Exhibit.objects.aggregate(total=Sum('price'))['total'] or 0,
+            'by_collection': list(by_collection),
+            'by_condition': list(by_condition),
+        })
+
 ./\authors\admin.py
 
 from django.contrib import admin
@@ -438,10 +670,12 @@ from django.db import models
 
 
 class Author(models.Model):
+    id = models.AutoField(primary_key=True)
     name = models.CharField(max_length=100, verbose_name="Имя")
     lastname = models.CharField(max_length=100, verbose_name="Фамилия")
 
     class Meta:
+        db_table = "authors"
         verbose_name = "Автор"
         verbose_name_plural = "Авторы"
         ordering = ("lastname", "name")
@@ -451,7 +685,6 @@ class Author(models.Model):
 
     def get_full_name(self):
         return f"{self.name} {self.lastname}"
-
 
 ./\authors\urls.py
 
@@ -647,16 +880,18 @@ from django.db import models
 
 
 class Collection(models.Model):
-    name = models.CharField(max_length=150, verbose_name="Название")
+    id = models.AutoField(primary_key=True)
+    name = models.CharField(max_length=150, unique=True, verbose_name="Название")
+    description = models.TextField(null=True, blank=True, verbose_name="Описание")
 
     class Meta:
+        db_table = "collections"
         verbose_name = "Коллекция"
         verbose_name_plural = "Коллекции"
         ordering = ("name",)
 
     def __str__(self):
         return self.name
-
 
 ./\colections\urls.py
 
@@ -814,7 +1049,20 @@ class Migration(migrations.Migration):
 ./\exhibits\admin.py
 
 from django.contrib import admin
-from .models import Exhibit
+from .models import Exhibit, Condition
+
+
+@admin.register(Condition)
+class ConditionAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "code",
+        "label",
+        "needs_restoration",
+        "needs_check",
+    )
+    search_fields = ("code", "label")
+    list_filter = ("needs_restoration", "needs_check")
 
 
 @admin.register(Exhibit)
@@ -847,13 +1095,8 @@ class ExhibitAdmin(admin.ModelAdmin):
     )
 
     ordering = ("-year", "name")
-
     list_per_page = 20
-
-    list_select_related = ("author", "collection")
-
-    readonly_fields = ("slug",)
-
+    list_select_related = ("author", "collection", "condition")
     view_on_site = True
 
 ./\exhibits\apps.py
@@ -870,17 +1113,35 @@ class ExhibitsConfig(AppConfig):
 
 from django.db import models
 from django.urls import reverse
-from django.utils.text import slugify
 
 from authors.models import Author
 from colections.models import Collection
 
 
-class Condition(models.TextChoices):
-    EXCELLENT = "excellent", "Отличное"
-    GOOD = "good", "Хорошее"
-    SATISFACTORY = "satisfactory", "Удовлетворительное"
-    POOR = "poor", "Плохое"
+class Condition(models.Model):
+    id = models.AutoField(primary_key=True)
+    code = models.CharField(max_length=50, unique=True, verbose_name="Код")
+    label = models.CharField(max_length=100, verbose_name="Название")
+    needs_restoration = models.BooleanField(default=False, verbose_name="Требуется реставрация")
+    needs_check = models.BooleanField(default=False, verbose_name="Требуется проверка")
+
+    class Meta:
+        db_table = "conditions"
+        verbose_name = "Состояние"
+        verbose_name_plural = "Состояния"
+        ordering = ("id",)
+
+    def __str__(self):
+        return self.label
+
+    def get_status(self, is_available=True):
+        if self.needs_restoration:
+            return "Требуется реставрация"
+        if self.needs_check:
+            return "Требуется проверка"
+        if not is_available:
+            return "Недоступен"
+        return self.label
 
 
 class ExhibitQuerySet(models.QuerySet):
@@ -891,51 +1152,47 @@ class ExhibitQuerySet(models.QuerySet):
         return self.filter(is_available=False)
 
     def by_condition(self, condition_code):
-        return self.filter(condition=condition_code)
+        return self.filter(condition__code=condition_code)
 
 
 class Exhibit(models.Model):
+    id = models.AutoField(primary_key=True)
     name = models.CharField(max_length=200, verbose_name="Название")
+
     author = models.ForeignKey(
         Author,
-        on_delete=models.PROTECT,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
         related_name="exhibits",
-        verbose_name="Автор",
+        verbose_name="Автор"
     )
+
     collection = models.ForeignKey(
         Collection,
-        on_delete=models.PROTECT,
-        related_name="exhibits",
-        verbose_name="Коллекция",
-    )
-    year = models.PositiveIntegerField(verbose_name="Год создания")
-    price = models.DecimalField(
-        max_digits=12,
-        decimal_places=2,
-        default=0,
-        verbose_name="Стоимость",
-    )
-    condition = models.CharField(
-        max_length=20,
-        choices=Condition.choices,
-        default=Condition.GOOD,
-        verbose_name="Состояние",
-    )
-    is_available = models.BooleanField(
-        default=True,
-        verbose_name="Доступен",
-    )
-    slug = models.SlugField(
-        max_length=220,
-        unique=True,
+        on_delete=models.CASCADE,
+        null=True,
         blank=True,
-        editable=False,
-        verbose_name="URL-идентификатор",
+        related_name="exhibits",
+        verbose_name="Коллекция"
     )
+
+    condition = models.ForeignKey(
+        Condition,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        verbose_name="Состояние"
+    )
+
+    year = models.IntegerField(verbose_name="Год создания")
+    price = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Стоимость")
+    is_available = models.BooleanField(default=True, verbose_name="Доступен")
 
     objects = ExhibitQuerySet.as_manager()
 
     class Meta:
+        db_table = "exhibits"
         verbose_name = "Экспонат"
         verbose_name_plural = "Экспонаты"
         ordering = ("-year", "name")
@@ -943,23 +1200,19 @@ class Exhibit(models.Model):
     def __str__(self):
         return self.name
 
-    def save(self, *args, **kwargs):
-        if not self.slug:
-            base_slug = slugify(self.name, allow_unicode=True) or "exhibit"
-            candidate = base_slug
-            suffix = 2
+    def calculate_age(self):
+        from datetime import datetime
+        return datetime.now().year - self.year
 
-            while Exhibit.objects.filter(slug=candidate).exclude(pk=self.pk).exists():
-                candidate = f"{base_slug}-{suffix}"
-                suffix += 1
-
-            self.slug = candidate
-
-        super().save(*args, **kwargs)
+    def get_status(self):
+        if self.condition:
+            return self.condition.get_status(self.is_available)
+        if not self.is_available:
+            return "Недоступен"
+        return "Доступен"
 
     def get_absolute_url(self):
-        return reverse("exhibits:detail", kwargs={"slug": self.slug})
-
+        return reverse("exhibits:detail", kwargs={"exhibit_id": self.pk})
 
 ./\exhibits\urls.py
 
@@ -1690,7 +1943,31 @@ INSTALLED_APPS = [
     "exhibits.apps.ExhibitsConfig",
     "authors.apps.AuthorsConfig",
     "colections.apps.ColectionsConfig",
+    'rest_framework',
+    'rest_framework.authtoken',
+    'drf_spectacular',
+    'api'
 ]
+
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.TokenAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticatedOrReadOnly',
+    ],
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 20,
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Museum Catalog API',
+    'DESCRIPTION': 'RESTful API музейного каталога',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+}
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -1783,20 +2060,29 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 from django.contrib import admin
 from django.urls import path, include
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path("", include("homepage.urls")),
-    path("exhibits/", include("exhibits.urls")),
-    path("authors/", include("authors.urls")),
-    path("collections/", include("colections.urls")),
+    path('', include('homepage.urls')),
+    path('exhibits/', include('exhibits.urls')),
+    path('authors/', include('authors.urls')),
+    path('collections/', include('colections.urls')),
+
+    # REST API
+    path('api/', include('api.urls')),
+
+    # OpenAPI / Swagger
+    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
+    path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
 ]
 
-handler404 = "homepage.views.page_not_found"
+handler404 = 'homepage.views.page_not_found'
 
 admin.site.site_header = "Администрирование музейного каталога"
 admin.site.site_title = "Музейный каталог"
 admin.site.index_title = "Управление данными музея"
+
 
 ./\museum\wsgi.py
 

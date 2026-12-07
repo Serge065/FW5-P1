@@ -32,6 +32,11 @@
 <h1 class="text-danger">Автор не найден</h1>
 {% endif %}
 
+{% if author %}
+<a href="{% url 'authors:edit' author.id %}" class="btn btn-warning mt-3 me-2">
+    Редактировать
+</a>
+{% endif %}
 <a href="{% url 'authors:list' %}" class="btn btn-outline-secondary mt-3">
     ← к списку авторов
 </a>

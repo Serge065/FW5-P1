@@ -32,6 +32,11 @@
 <h1 class="text-danger">Коллекция не найдена</h1>
 {% endif %}
 
+{% if collection %}
+<a href="{% url 'collections:edit' collection.id %}" class="btn btn-warning mt-3 me-2">
+    Редактировать
+</a>
+{% endif %}
 <a href="{% url 'collections:list' %}" class="btn btn-outline-secondary mt-3">
     ← к списку коллекций
 </a>

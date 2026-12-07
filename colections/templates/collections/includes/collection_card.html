@@ -8,5 +8,8 @@
         {% if collection.description %}
         <p class="card-text">{{ collection.description }}</p>
         {% endif %}
+        <a href="{% url 'collections:edit' collection.id %}" class="btn btn-outline-warning btn-sm">
+            Редактировать
+        </a>
     </div>
 </article>

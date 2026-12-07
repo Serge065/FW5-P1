@@ -45,6 +45,11 @@
 <p>Экспонат с указанным идентификатором отсутствует.</p>
 {% endif %}
 
+{% if exhibit %}
+<a href="{% url 'exhibits:edit' exhibit.id %}" class="btn btn-warning mt-3 me-2">
+    Редактировать
+</a>
+{% endif %}
 <a href="{% url 'exhibits:list' %}" class="btn btn-outline-secondary mt-3">
     ← к списку экспонатов
 </a>

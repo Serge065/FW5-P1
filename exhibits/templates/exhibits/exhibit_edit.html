@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}
+{% if exhibit %}Редактирование: {{ exhibit.name }} — Музейный каталог
+{% else %}Экспонат не найден — Музейный каталог{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if exhibit %}
+<h1>Редактирование экспоната</h1>
+<p class="text-muted">ID: {{ exhibit.id }}</p>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+
+    <div class="mb-3">
+        <label for="name" class="form-label">Название</label>
+        <input type="text" id="name" name="name" maxlength="200" required
+               class="form-control{% if errors.name %} is-invalid{% endif %}"
+               value="{{ form.name }}">
+        {% if errors.name %}
+            <div class="invalid-feedback">{{ errors.name }}</div>
+        {% endif %}
+    </div>
+
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label for="author_id" class="form-label">Автор</label>
+            <select id="author_id" name="author_id" required
+                    class="form-select{% if errors.author_id %} is-invalid{% endif %}">
+                <option value="">— выберите автора —</option>
+                {% for author in authors %}
+                    <option value="{{ author.id }}"
+                        {% if form.author_id == author.id|stringformat:"s" %}selected{% endif %}>
+                        {{ author.get_full_name }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% if errors.author_id %}
+                <div class="invalid-feedback">{{ errors.author_id }}</div>
+            {% endif %}
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <label for="collection_id" class="form-label">Коллекция</label>
+            <select id="collection_id" name="collection_id" required
+                    class="form-select{% if errors.collection_id %} is-invalid{% endif %}">
+                <option value="">— выберите коллекцию —</option>
+                {% for collection in collections %}
+                    <option value="{{ collection.id }}"
+                        {% if form.collection_id == collection.id|stringformat:"s" %}selected{% endif %}>
+                        {{ collection.name }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% if errors.collection_id %}
+                <div class="invalid-feedback">{{ errors.collection_id }}</div>
+            {% endif %}
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <label for="condition_id" class="form-label">Состояние</label>
+            <select id="condition_id" name="condition_id" required
+                    class="form-select{% if errors.condition_id %} is-invalid{% endif %}">
+                <option value="">— выберите состояние —</option>
+                {% for condition in conditions %}
+                    <option value="{{ condition.id }}"
+                        {% if form.condition_id == condition.id|stringformat:"s" %}selected{% endif %}>
+                        {{ condition.label }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% if errors.condition_id %}
+                <div class="invalid-feedback">{{ errors.condition_id }}</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label for="year" class="form-label">Год создания</label>
+            <input type="number" id="year" name="year" min="0" max="{{ current_year }}"
+                   required class="form-control{% if errors.year %} is-invalid{% endif %}"
+                   value="{{ form.year }}">
+            {% if errors.year %}
+                <div class="invalid-feedback">{{ errors.year }}</div>
+            {% endif %}
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label for="price" class="form-label">Стоимость, руб.</label>
+            <input type="number" id="price" name="price" min="0" step="0.01"
+                   max="9999999999.99" required
+                   class="form-control{% if errors.price %} is-invalid{% endif %}"
+                   value="{{ form.price }}">
+            {% if errors.price %}
+                <div class="invalid-feedback">{{ errors.price }}</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="form-check mb-3">
+        <input type="checkbox" id="is_available" name="is_available"
+               class="form-check-input"{% if form.is_available %} checked{% endif %}>
+        <label for="is_available" class="form-check-label">
+            Доступен для выставки
+        </label>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    <a href="{% url 'exhibits:detail' exhibit.id %}"
+       class="btn btn-outline-secondary">Отмена</a>
+</form>
+{% else %}
+<h1 class="text-danger">Экспонат не найден</h1>
+<p>Экспонат с указанным идентификатором отсутствует.</p>
+<a href="{% url 'exhibits:list' %}" class="btn btn-outline-secondary mt-3">
+    ← к списку экспонатов
+</a>
+{% endif %}
+{% endblock %}
